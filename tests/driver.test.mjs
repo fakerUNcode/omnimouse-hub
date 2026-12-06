@@ -27,16 +27,17 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PRESETS_DIR = path.resolve(__dirname, '..', 'presets');
 
-test('Vendor registry covers all 12 requested mouse brands', () => {
+test('Vendor registry covers all 20 requested domestic and international mouse brands', () => {
   const required = [
     'atk', 'mchose', 'scyrox', 'oyrein', 'vgn', 'rapoo',
     'eweadn', 'dareu', 'jamesdonkey', 'darmoshark', 'aula', 'keychron',
+    'logitech', 'razer', 'bloody', 'steelseries', 'corsair', 'asus_rog', 'lamzu', 'ajazz',
   ];
   const ids = new Set(BRAND_REGISTRY.map((b) => b.id));
   for (const id of required) {
     assert.ok(ids.has(id), `Missing brand "${id}" in BRAND_REGISTRY`);
   }
-  assert.equal(BRAND_REGISTRY.length, 12);
+  assert.equal(BRAND_REGISTRY.length, 20);
 });
 
 test('Multi-format importer handles UMM-JSON, bare action array, legacy events, and CSV trajectory', () => {
@@ -377,7 +378,7 @@ test('CompX 0x0060 button binding & restore-default entries obey 4-byte 0x55 che
   }
 });
 
-test('MCHOSE A5 V3 (VID 0x3837, UsagePage 0xFF0B/0xFF01) auto-detects MCHOSE brand & mchose_realtek protocol', () => {
+test('MCHOSE, Logitech, and Razer auto-detect correct brands, protocols, and handshake packets', () => {
   const mockMchose = {
     vendorId: 0x3837,
     productId: 0x100b,
@@ -387,8 +388,30 @@ test('MCHOSE A5 V3 (VID 0x3837, UsagePage 0xFF0B/0xFF01) auto-detects MCHOSE bra
       { usagePage: 0xff01, usage: 0x01 },
     ],
   };
-  const brand = autoDetectBrandForHidDevice(mockMchose);
-  const adapter = autoSelectAdapterForHidDevice(mockMchose);
-  assert.equal(brand?.id, 'mchose');
-  assert.equal(adapter.id, 'mchose_realtek');
+  assert.equal(autoDetectBrandForHidDevice(mockMchose)?.id, 'mchose');
+  assert.equal(autoSelectAdapterForHidDevice(mockMchose).id, 'mchose_realtek');
+
+  const mockLogi = {
+    vendorId: 0x046d,
+    productId: 0xc547,
+    productName: 'PRO X SUPERLIGHT 2',
+    collections: [{ usagePage: 0xff00, usage: 0x01 }],
+  };
+  assert.equal(autoDetectBrandForHidDevice(mockLogi)?.id, 'logitech');
+  const logiAdapter = autoSelectAdapterForHidDevice(mockLogi);
+  assert.equal(logiAdapter.id, 'logitech_hidpp');
+  assert.equal(logiAdapter.buildHandshakePackets().length, 2);
+
+  const mockRazer = {
+    vendorId: 0x1532,
+    productId: 0x00c0,
+    productName: 'Razer Viper V3 Pro',
+    collections: [{ usagePage: 0xff00, usage: 0x02 }],
+  };
+  assert.equal(autoDetectBrandForHidDevice(mockRazer)?.id, 'razer');
+  const razerAdapter = autoSelectAdapterForHidDevice(mockRazer);
+  assert.equal(razerAdapter.id, 'razer_hid');
+  const rzHs = razerAdapter.buildHandshakePackets();
+  assert.equal(rzHs.length, 2);
+  assert.equal(rzHs[0].bytes.length, 91);
 });

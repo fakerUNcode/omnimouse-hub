@@ -6,13 +6,17 @@ import { detectBrandsByVendorId, getBrandById } from '../core/vendor-registry.js
 import { CompXProtocolAdapter } from './compx-adapter.js';
 import { GenericHidProtocolAdapter } from './generic-hid-adapter.js';
 import { KeychronViaProtocolAdapter } from './keychron-via-adapter.js';
+import { LogitechHidppAdapter } from './logitech-hidpp-adapter.js';
 import { MchoseRealtekProtocolAdapter } from './mchose-realtek-adapter.js';
 import { RapooProtocolAdapter } from './rapoo-adapter.js';
+import { RazerProtocolAdapter } from './razer-protocol-adapter.js';
 
 export const PROTOCOL_ADAPTERS = Object.freeze({
   rapoo: new RapooProtocolAdapter(),
   compx: new CompXProtocolAdapter(),
   mchose_realtek: new MchoseRealtekProtocolAdapter(),
+  logitech_hidpp: new LogitechHidppAdapter(),
+  razer_hid: new RazerProtocolAdapter(),
   keychron_via: new KeychronViaProtocolAdapter(),
   generic_hid: new GenericHidProtocolAdapter(),
 });
@@ -34,6 +38,25 @@ export function autoDetectBrandForHidDevice(device) {
   if (!device) return null;
   const name = String(device.productName || '').toLowerCase();
   const nameHints = [
+    ['logitech', 'logitech'],
+    ['lightspeed', 'logitech'],
+    ['g pro', 'logitech'],
+    ['g502', 'logitech'],
+    ['g304', 'logitech'],
+    ['razer', 'razer'],
+    ['viper', 'razer'],
+    ['deathadder', 'razer'],
+    ['basilisk', 'razer'],
+    ['bloody', 'bloody'],
+    ['a4tech', 'bloody'],
+    ['steelseries', 'steelseries'],
+    ['aerox', 'steelseries'],
+    ['rival', 'steelseries'],
+    ['corsair', 'corsair'],
+    ['rog ', 'asus_rog'],
+    ['asus', 'asus_rog'],
+    ['lamzu', 'lamzu'],
+    ['ajazz', 'ajazz'],
     ['mchose', 'mchose'],
     ['rapoo', 'rapoo'],
     ['atk', 'atk'],

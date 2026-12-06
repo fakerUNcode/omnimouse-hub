@@ -415,3 +415,52 @@ test('MCHOSE, Logitech, and Razer auto-detect correct brands, protocols, and han
   assert.equal(rzHs.length, 2);
   assert.equal(rzHs[0].bytes.length, 91);
 });
+
+test('All 20 brands declare vendor-only WebHID usagePages (>= 0xFF00) and Razer/MCHOSE guards work cleanly', () => {
+  // 1. Regression guard: no brand may put protected OS mouse/keyboard usagePages (< 0xFF00) in filters
+  for (const b of BRAND_REGISTRY) {
+    assert.ok(b.usagePages.length > 0, `${b.id} must declare at least one vendor usagePage`);
+    for (const up of b.usagePages) {
+      assert.ok(
+        up >= 0xff00,
+        `Brand "${b.id}" contains protected usagePage 0x${up.toString(16)} which causes Windows WebHID write errors`
+      );
+    }
+  }
+
+  // 2. Razer Viper V3 Pro on Windows without 90B feature report returns clean diagnostic instead of blind write
+  const razer = getProtocolAdapter('razer_hid');
+  const transport = new UniversalHidTransport();
+  transport.descriptorInfo = inspectHidDeviceDescriptor({
+    vendorId: 0x1532,
+    productId: 0x00c0,
+    productName: 'Razer Viper V3 Pro',
+    collections: [{ usagePage: 0x0001, usage: 0x0002, outputReports: [], featureReports: [], inputReports: [] }],
+  });
+  const plan = transport._resolveHardwareTransferPlan(razer.buildHandshakePackets()[0]);
+  assert.equal(plan.supported, false);
+  assert.ok(plan.reason.includes('WebHID'));
+
+  // 3. MCHOSE A5 V3 64-byte Report 0x11 resizing pads with 0xFF (bitwise inverted zeros)
+  const mchose = getProtocolAdapter('mchose_realtek');
+  transport.descriptorInfo = inspectHidDeviceDescriptor({
+    vendorId: 0x3837,
+    productId: 0x100b,
+    productName: 'MCHOSE A5 V3',
+    collections: [
+      {
+        usagePage: 0xff01,
+        usage: 0x0001,
+        outputReports: [],
+        featureReports: [{ reportId: 0x11, items: [{ reportSize: 8, reportCount: 64 }] }],
+        inputReports: [],
+      },
+    ],
+  });
+  const mPlan = transport._resolveHardwareTransferPlan(mchose.buildStatusQueryPacket());
+  assert.equal(mPlan.supported, true);
+  assert.equal(mPlan.method, 'feature');
+  assert.equal(mPlan.reportId, 0x11);
+  assert.equal(mPlan.payload.length, 64);
+  assert.equal(mPlan.payload[63], 0xff, 'Inverted MCHOSE frame must pad trailing bytes with 0xFF');
+});

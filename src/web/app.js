@@ -646,20 +646,20 @@ async function handleConnectMouse(showAllDevices = false) {
     }
 
     el.connectionBadge.dataset.mode = 'webhid';
-    el.connectionText.textContent = `已连实机: ${res.device.productName || 'USB Mouse'}`;
+    el.connectionText.textContent = `已连实机: ${res.displayName || res.device.productName || 'USB Mouse'}`;
     el.btnProbeDevice.hidden = false;
     el.btnDisconnectHid.hidden = false;
 
     if (res.interfaceWarning) {
-      setStep1Callout('warn', `<strong>接口提醒：</strong>${res.interfaceWarning}`);
+      setStep1Callout('warn', `<strong>接口与系统权限提示：</strong>${res.interfaceWarning}`);
     } else {
-      // Automatically run a safe read-only handshake probe so user immediately knows if ATK/mouse replies!
-      setStep1Callout('', `已连接 <strong>${res.device.productName || 'USB Mouse'}</strong>，正在自动测试双向通信...`);
+      // Automatically run a safe read-only handshake probe so user immediately knows if mouse replies
+      setStep1Callout('', `已连接 <strong>${res.displayName || res.device.productName || 'USB Mouse'}</strong>，正在自动测试双向通信...`);
       const probe = await transport.probeDevice(getCurrentAdapter());
       if (probe.ok) {
         setStep1Callout(
           'ok',
-          `<strong>连接并握手成功！</strong>${res.device.productName || '鼠标'}（已匹配 ${getCurrentAdapter().shortName}，收到 ${probe.ackCount} 帧硬件回包）。现在可以直接到第 3 步一键写入！`
+          `<strong>连接并握手成功！</strong>${res.displayName || res.device.productName || '鼠标'}（已匹配 ${getCurrentAdapter().shortName}，收到 ${probe.ackCount} 帧硬件回包）。现在可以直接到第 3 步一键写入！`
         );
       } else {
         setStep1Callout(

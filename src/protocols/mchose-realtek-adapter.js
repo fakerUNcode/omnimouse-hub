@@ -82,6 +82,7 @@ export class MchoseRealtekProtocolAdapter extends BaseProtocolAdapter {
       packets.push({
         reportId: REPORT_LONG,
         reportType: this.reportType,
+        padByte: this.useXorInvert ? 0xff : 0x00,
         cmd: 'REALTEK_WRITE_MACRO',
         address: addr,
         length: slice.length,
@@ -104,6 +105,7 @@ export class MchoseRealtekProtocolAdapter extends BaseProtocolAdapter {
     packets.push({
       reportId: REPORT_SHORT,
       reportType: this.reportType,
+      padByte: this.useXorInvert ? 0xff : 0x00,
       cmd: 'REALTEK_BIND_BUTTON',
       address: 0x1f00 + triggerButtonToHwIndex(macro.triggerButton),
       length: 6,
@@ -146,6 +148,7 @@ export class MchoseRealtekProtocolAdapter extends BaseProtocolAdapter {
       {
         reportId: REPORT_SHORT,
         reportType: this.reportType,
+        padByte: this.useXorInvert ? 0xff : 0x00,
         cmd: 'REALTEK_SET_PERF',
         address: 0x1e00,
         length: 8,
@@ -164,6 +167,7 @@ export class MchoseRealtekProtocolAdapter extends BaseProtocolAdapter {
     return {
       reportId: REPORT_SHORT,
       reportType: this.reportType,
+      padByte: this.useXorInvert ? 0xff : 0x00,
       cmd: 'REALTEK_QUERY',
       bytes: frame,
       hex: bytesToHex(frame),

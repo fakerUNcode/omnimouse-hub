@@ -639,11 +639,10 @@ async function handleConnectMouse(showAllDevices = false) {
     state.protocolId = res.recommendedAdapter.id;
     el.protocolSelect.value = state.protocolId;
 
-    // Auto-select matching brand if VID matches
-    const vidMatch = BRAND_REGISTRY.find((b) => b.vendorIds.includes(res.device.vendorId));
-    if (vidMatch) {
-      state.brandId = vidMatch.id;
-      el.brandSelect.value = vidMatch.id;
+    // Auto-select matching brand by productName or VID so visitors don't get stuck on wrong brand
+    if (res.recommendedBrand) {
+      state.brandId = res.recommendedBrand.id;
+      el.brandSelect.value = res.recommendedBrand.id;
     }
 
     el.connectionBadge.dataset.mode = 'webhid';

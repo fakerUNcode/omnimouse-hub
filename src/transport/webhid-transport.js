@@ -12,7 +12,10 @@
 
 import { getAllWebHidFilters } from '../core/vendor-registry.js';
 import { bytesToHex } from '../protocols/base-adapter.js';
-import { autoSelectAdapterForHidDevice } from '../protocols/index.js';
+import {
+  autoDetectBrandForHidDevice,
+  autoSelectAdapterForHidDevice,
+} from '../protocols/index.js';
 
 function calcReportByteLength(reportInfo) {
   if (!reportInfo || !Array.isArray(reportInfo.items)) return 0;
@@ -211,6 +214,7 @@ export class UniversalHidTransport {
     this.descriptorInfo = inspectHidDeviceDescriptor(chosen);
     this.device.addEventListener('inputreport', this._boundInputHandler);
 
+    const recommendedBrand = autoDetectBrandForHidDevice(chosen);
     const recommendedAdapter = autoSelectAdapterForHidDevice(chosen);
     const vidHex = `0x${chosen.vendorId.toString(16).padStart(4, '0').toUpperCase()}`;
     const pidHex = `0x${chosen.productId.toString(16).padStart(4, '0').toUpperCase()}`;
@@ -232,6 +236,7 @@ export class UniversalHidTransport {
     return {
       device: chosen,
       descriptorInfo: this.descriptorInfo,
+      recommendedBrand,
       recommendedAdapter,
       interfaceWarning,
     };
@@ -341,7 +346,24 @@ export class UniversalHidTransport {
       }
     }
 
-    const ack = await ackPromise;
+    let ack = await ackPromise;
+    // MCHOSE/Realtek devices reply via HIDIOCGFEATURE (receiveFeatureReport) rather than inputreport
+    if (!ack && usedMethod === 'feature' && typeof this.device.receiveFeatureReport === 'function') {
+      try {
+        const view = await this.device.receiveFeatureReport(plan.reportId);
+        if (view && view.byteLength > 0) {
+          const data = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+          ack = { reportId: plan.reportId, bytes: data, hex: bytesToHex(data) };
+          this._emitLog('RX', {
+            reportId: plan.reportId,
+            summary: `收到 Feature 回包 (Report 0x${plan.reportId.toString(16).toUpperCase()}, ${data.length}B)`,
+            hex: ack.hex,
+          });
+        }
+      } catch {
+        /* ignore if device doesn't support GET_FEATURE on this reportId */
+      }
+    }
     return { usedMethod, reportId: plan.reportId, payloadLen: plan.payload.length, ack };
   }
 

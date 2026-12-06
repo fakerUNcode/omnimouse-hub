@@ -12,7 +12,12 @@ import {
 } from '../src/core/macro-schema.js';
 import { OnboardMouseVM } from '../src/core/onboard-vm.js';
 import { BRAND_REGISTRY, getBrandById } from '../src/core/vendor-registry.js';
-import { listProtocolAdapters, getProtocolAdapter } from '../src/protocols/index.js';
+import {
+  autoDetectBrandForHidDevice,
+  autoSelectAdapterForHidDevice,
+  listProtocolAdapters,
+  getProtocolAdapter,
+} from '../src/protocols/index.js';
 import { createServer } from '../src/server.js';
 import {
   inspectHidDeviceDescriptor,
@@ -370,4 +375,20 @@ test('CompX 0x0060 button binding & restore-default entries obey 4-byte 0x55 che
     assert.equal(p.bytes.reduce((a, b) => (a + b) & 0xff, 0), 0x55);
     assert.equal(p.bytes.subarray(6, 10).reduce((a, b) => (a + b) & 0xff, 0), 0x55);
   }
+});
+
+test('MCHOSE A5 V3 (VID 0x3837, UsagePage 0xFF0B/0xFF01) auto-detects MCHOSE brand & mchose_realtek protocol', () => {
+  const mockMchose = {
+    vendorId: 0x3837,
+    productId: 0x100b,
+    productName: 'MCHOSE A5 V3',
+    collections: [
+      { usagePage: 0xff0b, usage: 0x104 },
+      { usagePage: 0xff01, usage: 0x01 },
+    ],
+  };
+  const brand = autoDetectBrandForHidDevice(mockMchose);
+  const adapter = autoSelectAdapterForHidDevice(mockMchose);
+  assert.equal(brand?.id, 'mchose');
+  assert.equal(adapter.id, 'mchose_realtek');
 });

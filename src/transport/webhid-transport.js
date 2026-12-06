@@ -65,6 +65,9 @@ export function inspectHidDeviceDescriptor(device) {
   }
 
   const hasVendorCollection = usagePages.some((u) => u.usagePage >= 0xff00);
+  const vendorOutputReports = outputReports.filter((r) => r.usagePage >= 0xff00);
+  const vendorFeatureReports = featureReports.filter((r) => r.usagePage >= 0xff00);
+  const hasWritableVendorChannel = vendorOutputReports.length > 0 || vendorFeatureReports.length > 0;
   const hasWritableChannel = outputReports.length > 0 || featureReports.length > 0;
 
   return {
@@ -75,29 +78,36 @@ export function inspectHidDeviceDescriptor(device) {
     outputReports,
     featureReports,
     inputReports,
+    vendorOutputReports,
+    vendorFeatureReports,
     hasVendorCollection,
+    hasWritableVendorChannel,
     hasWritableChannel,
   };
 }
 
 /**
  * Scores candidate HID interfaces for the same physical mouse so we always pick
- * the real vendor configuration channel instead of the read-only pointer interface.
+ * the real writable vendor configuration channel instead of a protected mouse/keyboard interface.
  */
 function scoreDeviceInterface(device) {
   const info = inspectHidDeviceDescriptor(device);
   let score = 0;
+  if (info.hasWritableVendorChannel) score += 120;
   if (info.usagePages.some((u) => u.usagePage === 0xff02)) score += 100;
   if (info.usagePages.some((u) => u.usagePage === 0xffc1 || u.usagePage === 0xff60)) score += 90;
-  if (info.usagePages.some((u) => u.usagePage === 0xff01 || u.usagePage === 0xff0b)) score += 85;
+  if (info.usagePages.some((u) => u.usagePage === 0xff0b || u.usagePage === 0xff01)) score += 85;
   if (info.usagePages.some((u) => u.usagePage >= 0xff00)) score += 60;
-  if (info.outputReports.some((r) => r.reportId === 0x08)) score += 50;
-  if (info.featureReports.some((r) => r.reportId === 0x08 || r.reportId === 0x11 || r.reportId === 0x12)) {
-    score += 40;
+  if (info.vendorOutputReports.some((r) => r.reportId === 0x08 || r.reportId === 0x11)) score += 50;
+  if (
+    info.vendorFeatureReports.some(
+      (r) => r.reportId === 0x08 || r.reportId === 0x11 || r.reportId === 0x12 || r.byteLength >= 90
+    )
+  ) {
+    score += 45;
   }
-  if (info.hasWritableChannel) score += 20;
-  // Penalize basic mouse/keyboard standard HID interfaces
-  if (info.usagePages.every((u) => u.usagePage === 0x01 || u.usagePage === 0x0c)) score -= 50;
+  // Heavily penalize protected standard HID collections (Mouse/Keyboard 0x01, Consumer 0x0C)
+  if (!info.hasVendorCollection) score -= 120;
   return score;
 }
 
@@ -212,10 +222,26 @@ export class UniversalHidTransport {
     this.device = chosen;
     this.mode = 'webhid';
     this.descriptorInfo = inspectHidDeviceDescriptor(chosen);
+    // Preserve non-empty productName from any sibling interface if the chosen vendor interface has an empty string
+    const bestName =
+      chosen.productName ||
+      pool.find((d) => d.productName && d.productName.trim())?.productName ||
+      `USB Mouse (0x${chosen.vendorId.toString(16).padStart(4, '0').toUpperCase()})`;
+    this.descriptorInfo.productName = bestName;
     this.device.addEventListener('inputreport', this._boundInputHandler);
 
-    const recommendedBrand = autoDetectBrandForHidDevice(chosen);
-    const recommendedAdapter = autoSelectAdapterForHidDevice(chosen);
+    const recommendedBrand = autoDetectBrandForHidDevice({
+      vendorId: chosen.vendorId,
+      productId: chosen.productId,
+      productName: bestName,
+      collections: chosen.collections,
+    });
+    const recommendedAdapter = autoSelectAdapterForHidDevice({
+      vendorId: chosen.vendorId,
+      productId: chosen.productId,
+      productName: bestName,
+      collections: chosen.collections,
+    });
     const vidHex = `0x${chosen.vendorId.toString(16).padStart(4, '0').toUpperCase()}`;
     const pidHex = `0x${chosen.productId.toString(16).padStart(4, '0').toUpperCase()}`;
     const pagesText = this.descriptorInfo.usagePages
@@ -223,18 +249,23 @@ export class UniversalHidTransport {
       .join(', ');
 
     this._emitLog('SYS', {
-      summary: `已连接 ${chosen.productName || 'USB Mouse'} (VID=${vidHex}, PID=${pidHex}, UsagePage=${pagesText}, Out=${this.descriptorInfo.outputReports.length}, Feat=${this.descriptorInfo.featureReports.length})`,
+      summary: `已连接 ${bestName} (VID=${vidHex}, PID=${pidHex}, UsagePage=${pagesText}, VendorOut=${this.descriptorInfo.vendorOutputReports.length}, VendorFeat=${this.descriptorInfo.vendorFeatureReports.length})`,
       hex: '',
     });
 
-    const interfaceWarning = !this.descriptorInfo.hasWritableChannel
-      ? '当前选中的接口没有可写配置通道（可能是基础指针接口）。请点击“显示全部设备”并选择同名的另一个接口，同时确认已彻底退出官方驱动软件（如 ATK HUB）。'
-      : !this.descriptorInfo.hasVendorCollection
-      ? '当前接口不是厂商自定义通道（UsagePage < 0xFF00），若写入失败请改选同名的厂商配置接口。'
-      : '';
+    let interfaceWarning = '';
+    if (chosen.vendorId === 0x1532 && !this.descriptorInfo.featureReports.some((r) => r.byteLength >= 90)) {
+      interfaceWarning =
+        '检测到雷蛇鼠标（VID 0x1532），但 Windows 下 Chrome/Edge 的 WebHID 安全机制屏蔽了雷蛇 90 字节主控制接口 (MI_00)，浏览器无法直接通过 WebHID 写入雷蛇板载宏（原生需雷云 Synapse，且雷蛇 XY 宏依赖雷云常驻）。';
+    } else if (!this.descriptorInfo.hasWritableVendorChannel) {
+      interfaceWarning = !this.descriptorInfo.hasWritableChannel
+        ? '当前选中的接口为只读通道（无 Output/Feature 写入报告）。请点“显示全部 USB 设备”选择同名的另一个厂商配置接口，并确认已彻底退出官方驱动客户端。'
+        : '当前接口不是厂商自定义通道（UsagePage < 0xFF00），Windows 浏览器通常会拦截标准鼠标/键盘接口的写入。请改选同名的厂商配置接口。';
+    }
 
     return {
       device: chosen,
+      displayName: bestName,
       descriptorInfo: this.descriptorInfo,
       recommendedBrand,
       recommendedAdapter,
@@ -258,68 +289,93 @@ export class UniversalHidTransport {
   }
 
   /**
-   * Resolves the exact WebHID transfer strategy (sendReport vs sendFeatureReport, reportId, exact byte length)
-   * directly from the connected mouse's HID descriptor so we never trigger length/type mismatches.
+   * Resolves the exact WebHID transfer strategy strictly prioritizing writable vendor collections
+   * (usagePage >= 0xFF00) so we never blindly attempt writing to protected OS mouse/keyboard collections.
    */
   _resolveHardwareTransferPlan(pkt) {
     const info = this.descriptorInfo;
     const rawPayload = pkt.bytes.subarray(1); // strip leading reportId
+    const padByte = pkt.padByte ?? 0x00;
+
+    const fitLength = (data, targetLen) => {
+      if (!targetLen || targetLen <= 0 || data.length === targetLen) return data;
+      const resized = new Uint8Array(targetLen);
+      if (padByte !== 0) resized.fill(padByte);
+      resized.set(data.subarray(0, Math.min(data.length, targetLen)), 0);
+      return resized;
+    };
 
     if (!info) {
       return {
+        supported: true,
         method: pkt.reportType === 'feature' ? 'feature' : 'output',
         reportId: pkt.reportId,
         payload: rawPayload,
       };
     }
 
-    const outExact = info.outputReports.find((r) => r.reportId === pkt.reportId);
-    const featExact = info.featureReports.find((r) => r.reportId === pkt.reportId);
-
-    const fitLength = (data, targetLen) => {
-      if (!targetLen || targetLen <= 0 || data.length === targetLen) return data;
-      const resized = new Uint8Array(targetLen);
-      resized.set(data.subarray(0, Math.min(data.length, targetLen)), 0);
-      return resized;
-    };
-
-    // 1. Exact Report ID match on preferred channel, else exact Report ID on the other channel
-    if (pkt.reportType === 'output' && outExact) {
-      return { method: 'output', reportId: outExact.reportId, payload: fitLength(rawPayload, outExact.byteLength) };
-    }
-    if (pkt.reportType === 'feature' && featExact) {
-      return { method: 'feature', reportId: featExact.reportId, payload: fitLength(rawPayload, featExact.byteLength) };
-    }
-    if (outExact) {
-      return { method: 'output', reportId: outExact.reportId, payload: fitLength(rawPayload, outExact.byteLength) };
-    }
-    if (featExact) {
-      return { method: 'feature', reportId: featExact.reportId, payload: fitLength(rawPayload, featExact.byteLength) };
-    }
-
-    // 2. Fallback to first vendor-defined Output or Feature report declared by the mouse
-    const vendorOut = info.outputReports.find((r) => r.usagePage >= 0xff00) || info.outputReports[0];
-    if (vendorOut) {
-      return { method: 'output', reportId: vendorOut.reportId, payload: fitLength(rawPayload, vendorOut.byteLength) };
-    }
-    const vendorFeat = info.featureReports.find((r) => r.usagePage >= 0xff00) || info.featureReports[0];
-    if (vendorFeat) {
+    // Razer Windows WebHID guard: Razer 90B feature reports require a >= 90B feature report channel
+    if (info.vendorId === 0x1532 && rawPayload.length >= 90) {
+      const razerFeat = info.featureReports.find((r) => r.byteLength >= 90);
+      if (!razerFeat) {
+        return {
+          supported: false,
+          reason:
+            'Windows Chrome/Edge WebHID 安全沙箱屏蔽了雷蛇 90B 主控制通道 (MI_00)，当前打开的接口不包含 90 字节可写 Feature Report（可在「硬件诊断」查看该设备暴露的真实 Report 列表）。',
+        };
+      }
       return {
+        supported: true,
         method: 'feature',
-        reportId: vendorFeat.reportId,
-        payload: fitLength(rawPayload, vendorFeat.byteLength),
+        reportId: razerFeat.reportId,
+        payload: fitLength(rawPayload, razerFeat.byteLength),
       };
     }
 
+    // Prioritize writable vendor collections (usagePage >= 0xFF00) exclusively first
+    const vOuts = info.vendorOutputReports || [];
+    const vFeats = info.vendorFeatureReports || [];
+
+    const outExact = vOuts.find((r) => r.reportId === pkt.reportId);
+    const featExact = vFeats.find((r) => r.reportId === pkt.reportId);
+
+    if (pkt.reportType === 'output' && outExact) {
+      return { supported: true, method: 'output', reportId: outExact.reportId, payload: fitLength(rawPayload, outExact.byteLength) };
+    }
+    if (pkt.reportType === 'feature' && featExact) {
+      return { supported: true, method: 'feature', reportId: featExact.reportId, payload: fitLength(rawPayload, featExact.byteLength) };
+    }
+    if (outExact) {
+      return { supported: true, method: 'output', reportId: outExact.reportId, payload: fitLength(rawPayload, outExact.byteLength) };
+    }
+    if (featExact) {
+      return { supported: true, method: 'feature', reportId: featExact.reportId, payload: fitLength(rawPayload, featExact.byteLength) };
+    }
+
+    // Fallback to first writable vendor Output or Feature report declared by the mouse
+    if (vOuts.length > 0) {
+      const r = vOuts[0];
+      return { supported: true, method: 'output', reportId: r.reportId, payload: fitLength(rawPayload, r.byteLength) };
+    }
+    if (vFeats.length > 0) {
+      const r = vFeats[0];
+      return { supported: true, method: 'feature', reportId: r.reportId, payload: fitLength(rawPayload, r.byteLength) };
+    }
+
+    // No writable vendor report exists at all on this HID handle
     return {
-      method: pkt.reportType === 'feature' ? 'feature' : 'output',
-      reportId: pkt.reportId,
-      payload: rawPayload,
+      supported: false,
+      reason:
+        '当前打开的 HID 接口没有可写的厂商配置通道（UsagePage >= 0xFF00 的 Output/Feature Report 均为 0），可能是系统受保护的基础指针/多媒体接口。请点“显示全部 USB 设备”改选另一个同名接口，或确认已退出官方驱动。',
     };
   }
 
   async _sendSinglePacketToDevice(pkt, { waitAck = true, ackTimeoutMs = 180 } = {}) {
     const plan = this._resolveHardwareTransferPlan(pkt);
+    if (!plan.supported) {
+      throw new Error(plan.reason);
+    }
+
     const ackPromise = waitAck ? this._waitForNextInputReport(ackTimeoutMs) : Promise.resolve(null);
 
     const doSend = async (method) => {
@@ -334,34 +390,51 @@ export class UniversalHidTransport {
     try {
       await doSend(plan.method);
     } catch (firstErr) {
-      // Automatic fallback between sendReport <-> sendFeatureReport if OS rejected one channel
+      // Only fall back to alternate method if descriptor actually declares that reportId on the alternate channel
       const altMethod = plan.method === 'output' ? 'feature' : 'output';
-      try {
-        await doSend(altMethod);
-        usedMethod = altMethod;
-      } catch {
+      const altList =
+        altMethod === 'feature'
+          ? this.descriptorInfo?.vendorFeatureReports || []
+          : this.descriptorInfo?.vendorOutputReports || [];
+      if (altList.some((r) => r.reportId === plan.reportId)) {
+        try {
+          await doSend(altMethod);
+          usedMethod = altMethod;
+        } catch {
+          throw new Error(
+            `HID 发送被系统拒绝 (${plan.method} Report 0x${plan.reportId.toString(16).toUpperCase()}, ${plan.payload.length}B): ${firstErr.message}`
+          );
+        }
+      } else {
         throw new Error(
-          `HID 发送被拒绝 (${plan.method} Report 0x${plan.reportId.toString(16).toUpperCase()}, ${plan.payload.length}B): ${firstErr.message}`
+          `HID 发送被系统拒绝 (${plan.method} Report 0x${plan.reportId.toString(16).toUpperCase()}, ${plan.payload.length}B): ${firstErr.message}`
         );
       }
     }
 
     let ack = await ackPromise;
-    // MCHOSE/Realtek devices reply via HIDIOCGFEATURE (receiveFeatureReport) rather than inputreport
+    // Feature-based protocols (MCHOSE Realtek, Rapoo A Hub) reply via receiveFeatureReport
     if (!ack && usedMethod === 'feature' && typeof this.device.receiveFeatureReport === 'function') {
-      try {
-        const view = await this.device.receiveFeatureReport(plan.reportId);
-        if (view && view.byteLength > 0) {
-          const data = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
-          ack = { reportId: plan.reportId, bytes: data, hex: bytesToHex(data) };
-          this._emitLog('RX', {
-            reportId: plan.reportId,
-            summary: `收到 Feature 回包 (Report 0x${plan.reportId.toString(16).toUpperCase()}, ${data.length}B)`,
-            hex: ack.hex,
-          });
+      const readReportIds = [plan.reportId];
+      if (pkt.responseReportId && !readReportIds.includes(pkt.responseReportId)) {
+        readReportIds.push(pkt.responseReportId);
+      }
+      for (const rid of readReportIds) {
+        try {
+          const view = await this.device.receiveFeatureReport(rid);
+          if (view && view.byteLength > 0) {
+            const data = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+            ack = { reportId: rid, bytes: data, hex: bytesToHex(data) };
+            this._emitLog('RX', {
+              reportId: rid,
+              summary: `收到 Feature 回包 (Report 0x${rid.toString(16).toUpperCase()}, ${data.length}B)`,
+              hex: ack.hex,
+            });
+            break;
+          }
+        } catch {
+          /* ignore if reportId doesn't support GET_FEATURE */
         }
-      } catch {
-        /* ignore if device doesn't support GET_FEATURE on this reportId */
       }
     }
     return { usedMethod, reportId: plan.reportId, payloadLen: plan.payload.length, ack };

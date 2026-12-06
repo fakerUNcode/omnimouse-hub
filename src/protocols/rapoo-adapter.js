@@ -173,6 +173,10 @@ export class RapooProtocolAdapter extends BaseProtocolAdapter {
     ];
   }
 
+  buildHandshakePackets() {
+    return [this.buildStatusQueryPacket()];
+  }
+
   buildStatusQueryPacket() {
     const frame = new Uint8Array(64);
     frame[0] = RAPOO_REPORT_ID;
@@ -181,6 +185,7 @@ export class RapooProtocolAdapter extends BaseProtocolAdapter {
     return {
       reportId: RAPOO_REPORT_ID,
       reportType: this.reportType,
+      responseReportId: 0x08,
       cmd: 'STATUS_QUERY',
       bytes: frame,
       hex: bytesToHex(frame),

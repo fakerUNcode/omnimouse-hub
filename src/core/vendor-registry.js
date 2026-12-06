@@ -185,7 +185,7 @@ export const BRAND_REGISTRY = Object.freeze([
     mcuFamilies: ['Nordic nRF52840', 'Realtek', 'PixArt PAR2862', 'STM32'],
     representativeModels: ['M1 / M2 / M3 / M3 Mini 4K/8K', 'M6', 'M7'],
     vendorIds: [0x3434],
-    usagePages: [0xffc1, 0xff60],
+    usagePages: [0xffc1, 0xff60, 0xff00],
     protocolId: 'keychron_via',
     capabilities: {
       onboardFlash: true,
@@ -326,7 +326,7 @@ export const BRAND_REGISTRY = Object.freeze([
     mcuFamilies: ['Nordic / NXP Custom Wireless SoC', 'Focus Pro 30K / 35K'],
     representativeModels: ['Viper V3 Pro 毒蝰', 'DeathAdder V3 Pro 炼狱蝰蛇', 'Basilisk V3 巴塞利斯蛇'],
     vendorIds: [0x1532],
-    usagePages: [0xff00, 0x0001],
+    usagePages: [0xff00],
     protocolId: 'razer_hid',
     capabilities: {
       onboardFlash: true,
@@ -337,8 +337,9 @@ export const BRAND_REGISTRY = Object.freeze([
       maxMacroBytes: 1024,
       maxDpi: 35000,
       pollingRates: [125, 250, 500, 1000, 2000, 4000, 8000],
+      windowsWebHidBlocked: true,
       xyFirmwareNote:
-        '雷蛇鼠标的复杂 X/Y 坐标位移宏通常需常驻雷云 Synapse 运行；纯板载配置文件主要保存 DPI、回报率、灯效及基础改键。',
+        'Windows WebHID 限制：雷蛇鼠标（如 Viper V3 Pro）的 90 字节控制命令走主鼠标接口 (MI_00)，被 Windows/Chrome WebHID 安全策略拦截，网页端无法写入；同时雷蛇复杂 X/Y 坐标位移宏本身需常驻雷云 Synapse 运行。',
     },
     notes: 'VID 0x1532，使用 90 字节 XOR CRC Feature Report 协议（兼容 OpenRazer 固件/电量/DPI 指令）。',
   },

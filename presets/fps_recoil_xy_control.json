@@ -1,0 +1,26 @@
+{
+  "schema": "omnimouse.macro.v1",
+  "version": "1.0",
+  "name": "FPS 多段 X/Y 弹道修正（雷柏按住循环）",
+  "description": "模拟雷柏驱动经典的相对坐标压枪与左右水平抖动补偿宏，按住侧键持续生效，松开即停。",
+  "slot": 1,
+  "triggerButton": "forward",
+  "loopMode": "hold_loop",
+  "repeatCount": 1,
+  "delayMode": "recorded",
+  "fixedDelayMs": 12,
+  "jitterRangeMs": [0, 3],
+  "autoReleaseKeys": true,
+  "actions": [
+    { "type": "mouse_down", "button": "left" },
+    { "type": "mouse_move", "dx": -3, "dy": 14, "steps": 2, "intervalMs": 18 },
+    { "type": "delay", "ms": 20 },
+    { "type": "mouse_move", "dx": 4, "dy": 18, "steps": 2, "intervalMs": 18 },
+    { "type": "delay", "ms": 20 },
+    { "type": "mouse_move", "dx": -5, "dy": 16, "steps": 2, "intervalMs": 18 },
+    { "type": "delay", "ms": 20 },
+    { "type": "mouse_move", "dx": 3, "dy": 12, "steps": 2, "intervalMs": 18 },
+    { "type": "delay", "ms": 20 },
+    { "type": "mouse_up", "button": "left" }
+  ]
+}

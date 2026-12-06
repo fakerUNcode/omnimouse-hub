@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>OmniMouse — 在线实测你的鼠标能否写入雷柏 XY 位移板载宏</title>
+  <script>
+    (function initThemeSync() {
+      try {
+        var saved = localStorage.getItem('omnimouse-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./src/web/styles.css">
+</head>
+<body>
+  <!-- Depth Plane (tech-orator Gemini matte grid + soft sky-blue ambient glow, no Liquid Glass) -->
+  <div class="depth-plane" aria-hidden="true">
+    <div class="ambient-glow"></div>
+    <div class="depth-watermark">OMNIMOUSE</div>
+  </div>
+
+  <!-- Screen Reader Live Region Fallback -->
+  <p class="sr-only">系统通知播报</p>
+  <div id="sr-live-region" class="sr-only" aria-live="polite"></div>
+
+  <!-- Persistent Toast Region (popover="manual") -->
+  <div id="toast-region" class="toast-region" role="region" aria-label="系统通知"></div>
+
+  <div class="page-shell">
+    <!-- Floating Gaussian-Blur Top Pill Bar -->
+    <header class="floating-header">
+      <div class="header-inner">
+        <div class="brand-cluster">
+          <div class="brand-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="5" y="2.5" width="14" height="19" rx="7" stroke="currentColor" stroke-width="2"/>
+              <line x1="12" y1="2.5" x2="12" y2="9.5" stroke="currentColor" stroke-width="2"/>
+              <rect x="10.7" y="5.5" width="2.6" height="4.2" rx="1.3" fill="currentColor"/>
+            </svg>
+          </div>
+          <span class="brand-name">OmniMouse</span>
+        </div>
+
+        <!-- Milled Recessed Segmented Navigation -->
+        <nav class="segmented-nav" aria-label="主界面切换">
+          <button type="button" class="seg-btn is-active" data-tab="wizard">XY 兼容实测向导</button>
+          <button type="button" class="seg-btn" data-tab="advanced">精细编辑</button>
+          <button type="button" class="seg-btn" data-tab="mouse">按键与 DPI</button>
+          <button type="button" class="seg-btn" data-tab="diag">硬件诊断与 12 品牌</button>
+        </nav>
+
+        <div class="header-right">
+          <div class="conn-pill" id="connection-badge" data-mode="virtual">
+            <span class="conn-dot" aria-hidden="true"></span>
+            <span id="connection-text">模拟体验模式</span>
+          </div>
+          <button type="button" class="icon-pill" id="btn-theme-toggle" aria-label="切换浅色或深色主题">浅色/深色</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="content-wrap">
+      <!-- ============================================================ -->
+      <!-- VIEW 1: BEGINNER 3-STEP XY COMPATIBILITY TESTER              -->
+      <!-- ============================================================ -->
+      <section id="tab-wizard" class="tab-panel is-active">
+        <div class="hero-intro">
+          <h1>三步实测：你的鼠标能否写入雷柏 XY 位移宏？</h1>
+          <p>免安装 Chrome / Edge 网页直连 · 支持雷柏、ATK、迈从、VGN、赛洛斯、渴创等 12 大品牌 · 默认仅绑侧键，安全可一键恢复</p>
+        </div>
+
+        <!-- STEP 1: CONNECT MOUSE -->
+        <article class="step-card">
+          <div class="step-head">
+            <span class="step-num">1</span>
+            <div>
+              <h2>连接你的鼠标</h2>
+              <p class="step-sub">选择品牌并点“一键连接鼠标”（如果没看到设备，请点“显示全部 USB 设备”）。</p>
+            </div>
+          </div>
+
+          <div class="step1-row">
+            <div class="brand-picker-wrap">
+              <label for="brand-select">鼠标品牌</label>
+              <select id="brand-select" class="pill-select"></select>
+            </div>
+
+            <div class="step1-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="btn-connect-hid">一键连接鼠标</button>
+              <button type="button" class="btn btn-soft" id="btn-connect-all">没看到？显示全部 USB 设备</button>
+              <button type="button" class="btn btn-ghost" id="btn-probe-device" hidden>测试硬件通信</button>
+              <button type="button" class="btn btn-ghost" id="btn-disconnect-hid" hidden>断开连接</button>
+            </div>
+          </div>
+
+          <!-- Friendly Hardware Status & Safety Tip -->
+          <div class="status-callout" id="step1-status-box">
+            <p id="step1-status-text">
+              <strong>测前必读：</strong>① 请使用电脑端 <strong>Chrome 或 Edge</strong> 浏览器；② 连接前请先<strong>彻底退出官方驱动软件或官方网页驱动</strong>（如 ATK HUB / 雷柏 AHub / M HUB），否则 USB 通道会被占用；③ 弹窗里如有多个同名设备，选带配置通道的接口即可。
+            </p>
+          </div>
+        </article>
+
+        <!-- STEP 2: PICK OR DROP MACRO -->
+        <article class="step-card">
+          <div class="step-head">
+            <span class="step-num">2</span>
+            <div>
+              <h2>使用内置 XY 测试宏，或拖入你的雷柏 JSON 文件</h2>
+              <p class="step-sub">默认已载入安全的「±12px 左右抖动测试宏（绑定后退侧键，不改动左键）」，也可直接拖入雷柏 AHub 官方 JSON。</p>
+            </div>
+          </div>
+
+          <!-- Gemini-style Suggestion Preset Chips -->
+          <div class="chip-bar" id="preset-chips" aria-label="快捷宏模板"></div>
+
+          <!-- Drag & Drop Milled Recessed Zone -->
+          <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="点击或拖拽 JSON 或 CSV 宏文件到此处导入">
+            <input type="file" id="json-file-input" accept=".json,.csv,.txt" hidden>
+            <div class="drop-zone-main">
+              <strong>把雷柏 AHub JSON / 通用 JSON / CSV 宏文件拖到这里</strong>
+              <span>自动识别雷柏官方 InfoList 格式与 X/Y 抖动轨迹 · 支持互转导出</span>
+            </div>
+            <div class="drop-zone-btns">
+              <button type="button" class="btn btn-soft btn-sm" id="btn-import-file">选择文件</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-export-json">导出通用 JSON</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-export-rapoo">导出雷柏 AHub</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-new-macro">清空重写</button>
+            </div>
+          </div>
+
+          <!-- Super-Simple Trigger & Loop Visual Pickers -->
+          <div class="simple-config-grid">
+            <div class="simple-block">
+              <div class="simple-label">按鼠标哪个键触发？（建议先选侧键测试）</div>
+              <div class="pill-choice-grid" id="trigger-pill-grid"></div>
+            </div>
+
+            <div class="simple-block">
+              <div class="simple-label">按下后怎么循环？（雷柏全 5 种模式）</div>
+              <div class="pill-choice-grid" id="loop-pill-grid"></div>
+              <div class="repeat-inline" id="wizard-repeat-wrap" hidden>
+                <label for="wizard-repeat-count">重复执行次数：</label>
+                <input type="number" id="wizard-repeat-count" min="1" max="255" value="3" class="mini-num">
+                <span>次</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Add Actions + Plain-Chinese Step Cards -->
+          <div class="quick-builder">
+            <div class="quick-builder-head">
+              <div>
+                <strong id="wizard-macro-title">当前宏步骤</strong>
+                <span class="muted-meta" id="wizard-macro-meta">0 步动作</span>
+              </div>
+              <div class="quick-add-pills">
+                <button type="button" class="btn btn-soft btn-sm" id="wiz-add-left">← 向左移 50px</button>
+                <button type="button" class="btn btn-soft btn-sm" id="wiz-add-right">→ 向右移 50px</button>
+                <button type="button" class="btn btn-soft btn-sm" id="wiz-add-down">↓ 向下压枪 12px</button>
+                <button type="button" class="btn btn-soft btn-sm" id="wiz-add-click">单击左键</button>
+                <button type="button" class="btn btn-soft btn-sm" id="wiz-add-delay">等 30ms</button>
+                <button type="button" class="btn btn-caution btn-sm" id="wiz-toggle-record">实时录制</button>
+              </div>
+            </div>
+
+            <!-- Live Recorder Pad -->
+            <div class="record-pad" id="record-pad" hidden>
+              <p><strong>正在录制中</strong> — 在此虚线框内左右移动鼠标、点击鼠标或按键盘，松手后点击“停止录制”即可自动生成步骤。</p>
+            </div>
+
+            <div class="plain-steps-list" id="wizard-steps-list"></div>
+          </div>
+        </article>
+
+        <!-- STEP 3: PREVIEW, FLASH & SHAREABLE XY TEST REPORT -->
+        <article class="step-card step-card-accent">
+          <div class="step-head">
+            <span class="step-num">3</span>
+            <div>
+              <h2>写入板载内存，并检验你的鼠标是否支持 XY 位移</h2>
+              <p class="step-sub">写入完成后按住你绑定的触发键（默认后退侧键），观察光标是否自动左右抖动；测完可一键复制实测兼容报告或恢复默认按键。</p>
+            </div>
+          </div>
+
+          <div class="step3-grid">
+            <div class="preview-box">
+              <canvas id="trajectory-canvas" width="520" height="230" aria-label="鼠标宏左右和上下移动轨迹图"></canvas>
+              <div class="preview-footer">
+                <span class="mono muted-meta" id="trajectory-metrics">单轮位移 ΔX=0, ΔY=0 · 耗时 0 ms</span>
+                <button type="button" class="btn btn-soft btn-sm" id="btn-run-onboard-vm">模拟试跑（先验证逻辑）</button>
+              </div>
+            </div>
+
+            <div class="flash-action-box">
+              <div class="budget-card">
+                <div class="budget-row">
+                  <span>鼠标板载空间占用</span>
+                  <span id="byte-budget-label" class="mono">0 / 2048 B</span>
+                </div>
+                <div class="meter-track">
+                  <div class="meter-fill" id="byte-budget-fill" style="width: 0%"></div>
+                </div>
+                <p class="muted-meta" id="protocol-summary-hint">当前协议</p>
+              </div>
+
+              <div class="slot-inline">
+                <label for="macro-slot">存入板载槽位：</label>
+                <select id="macro-slot" class="pill-select compact">
+                  <option value="0">槽位 #0（推荐主槽）</option>
+                  <option value="1">槽位 #1</option>
+                  <option value="2">槽位 #2</option>
+                  <option value="3">槽位 #3</option>
+                  <option value="4">槽位 #4</option>
+                  <option value="5">槽位 #5</option>
+                  <option value="6">槽位 #6</option>
+                  <option value="7">槽位 #7</option>
+                </select>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-xl" id="btn-open-flash">一键写入鼠标并开始 XY 实测</button>
+
+              <!-- Shareable Real-World XY Compatibility Report Box -->
+              <div class="result-banner" id="flash-result-banner" hidden>
+                <div id="flash-result-text"></div>
+                <div class="result-banner-actions">
+                  <button type="button" class="btn btn-soft btn-sm" id="btn-verdict-pass">实测有效：光标跟着 XY 动了</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-verdict-fail">实测无效：没有 XY 移动</button>
+                  <button type="button" class="btn btn-soft btn-sm" id="btn-copy-diag">复制实测兼容报告</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-goto-diag">打开诊断 / 恢复按键</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <details class="vm-details">
+            <summary>查看板载模拟运行日志（验证脱离驱动后鼠标发出的真实指令）</summary>
+            <div class="vm-slider-row">
+              <label for="vm-hold-ms">模拟按住侧键时长：<strong id="vm-hold-val" class="mono">360 ms</strong></label>
+              <input type="range" id="vm-hold-ms" min="40" max="1500" step="20" value="360">
+            </div>
+            <div class="vm-log mono" id="vm-log-output">点击上方“模拟试跑”即可查看板载芯片自主发出的指令流。</div>
+          </details>
+        </article>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- VIEW 2: ADVANCED MACRO EDITOR (精细编辑与 JSON 源码)          -->
+      <!-- ============================================================ -->
+      <section id="tab-advanced" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>精细宏编辑器与 JSON 源码</h2>
+            <p class="step-sub">适合进阶玩家微调每一毫秒延时、精准输入任意 X/Y 像素偏移或直接编辑 UMM-JSON。</p>
+          </div>
+        </div>
+
+        <div class="adv-grid">
+          <div class="adv-col">
+            <article class="card">
+              <h3>详细参数设置</h3>
+              <div class="form-grid-3">
+                <div class="field">
+                  <label for="macro-name">宏名称</label>
+                  <input type="text" id="macro-name" placeholder="例如：左右拉枪连招">
+                </div>
+                <div class="field">
+                  <label for="macro-delay-mode">延时策略</label>
+                  <select id="macro-delay-mode"></select>
+                </div>
+                <div class="field" id="fixed-delay-field">
+                  <label for="macro-fixed-delay">固定延时 (ms)</label>
+                  <input type="number" id="macro-fixed-delay" min="0" max="65535" value="15">
+                </div>
+              </div>
+              <label class="checkbox-label mt-12">
+                <input type="checkbox" id="macro-auto-release" checked>
+                <span>结束或松开中断时自动释放所有未弹起按键（防止卡键）</span>
+              </label>
+            </article>
+
+            <article class="card">
+              <h3>自定义精准插入动作</h3>
+              <div class="inserter-stack">
+                <div class="insert-row">
+                  <label>X 左右(负左/正右)<input type="number" id="ins-dx" value="-60"></label>
+                  <label>Y 上下(负上/正下)<input type="number" id="ins-dy" value="0"></label>
+                  <label>分段步数<input type="number" id="ins-move-steps" value="3" min="1" max="64"></label>
+                  <label>步间 ms<input type="number" id="ins-move-interval" value="10" min="0" max="2000"></label>
+                  <button type="button" class="btn btn-primary btn-sm align-end" id="btn-insert-move">插入位移</button>
+                </div>
+                <div class="insert-row">
+                  <label>鼠标动作
+                    <select id="ins-mouse-type">
+                      <option value="mouse_click">单击</option>
+                      <option value="mouse_down">按下</option>
+                      <option value="mouse_up">弹起</option>
+                      <option value="wheel">滚轮</option>
+                    </select>
+                  </label>
+                  <label>按键
+                    <select id="ins-mouse-btn">
+                      <option value="left">左键</option>
+                      <option value="right">右键</option>
+                      <option value="middle">中键</option>
+                      <option value="back">后退侧键</option>
+                      <option value="forward">前进侧键</option>
+                    </select>
+                  </label>
+                  <label>持续ms/格数<input type="number" id="ins-mouse-val" value="25"></label>
+                  <button type="button" class="btn btn-soft btn-sm align-end" id="btn-insert-mouse">插入鼠标</button>
+                </div>
+                <div class="insert-row">
+                  <label>键盘动作
+                    <select id="ins-key-type">
+                      <option value="key_tap">敲击</option>
+                      <option value="key_down">按住</option>
+                      <option value="key_up">松开</option>
+                    </select>
+                  </label>
+                  <label>键位<select id="ins-key-name"></select></label>
+                  <button type="button" class="btn btn-soft btn-sm align-end" id="btn-insert-key">插入键盘</button>
+                  <label>等待 ms<input type="number" id="ins-delay-ms" value="30" min="1"></label>
+                  <button type="button" class="btn btn-soft btn-sm align-end" id="btn-insert-delay">插入延时</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h3>完整时间轴 (<span id="action-count">0</span> 步 / 展开 <span id="primitive-count">0</span> 指令)</h3>
+                <div class="inline-btns">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-scale-faster">整体加速 ×0.8</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-scale-slower">整体放慢 ×1.25</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-insert-lr-sweep">加左右摆动</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>类型</th>
+                      <th>参数（可直接修改）</th>
+                      <th>调整</th>
+                    </tr>
+                  </thead>
+                  <tbody id="action-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+
+          <div class="adv-col">
+            <article class="card">
+              <div class="card-head">
+                <h3>UMM-JSON 源码直编</h3>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-apply-json">应用 JSON 修改</button>
+              </div>
+              <textarea id="json-editor" class="json-editor mono" rows="24" spellcheck="false" aria-label="JSON 宏源码编辑框"></textarea>
+              <p class="error-inline" id="json-error-msg" role="alert"></p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- VIEW 3: BUTTONS & PERFORMANCE (按键示意与 DPI 性能)           -->
+      <!-- ============================================================ -->
+      <section id="tab-mouse" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>鼠标按键映射与性能参数</h2>
+            <p class="step-sub">点击下方鼠标示意图任意按键即可快速绑定当前宏，或调节 DPI / 8K 回报率写入板载。</p>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <h3>点击选择触发按键</h3>
+            <div class="mouse-schematic-wrap">
+              <svg viewBox="0 0 320 420" class="mouse-svg" aria-label="鼠标 8 按键映射示意图">
+                <rect x="65" y="20" width="190" height="380" rx="92" class="m-body"/>
+                <path d="M65 160 L158 160 L158 20 C105 20 65 65 65 125 Z" class="m-btn" data-btn="left"/>
+                <path d="M255 160 L162 160 L162 20 C215 20 255 65 255 125 Z" class="m-btn" data-btn="right"/>
+                <rect x="148" y="64" width="24" height="58" rx="12" class="m-btn" data-btn="middle"/>
+                <rect x="151" y="132" width="18" height="22" rx="6" class="m-btn" data-btn="dpi_plus"/>
+                <rect x="151" y="160" width="18" height="22" rx="6" class="m-btn" data-btn="dpi_minus"/>
+                <rect x="46" y="148" width="16" height="48" rx="6" class="m-btn" data-btn="forward"/>
+                <rect x="46" y="204" width="16" height="48" rx="6" class="m-btn" data-btn="back"/>
+                <rect x="46" y="262" width="16" height="32" rx="6" class="m-btn" data-btn="sniper"/>
+                <text x="112" y="102" class="m-label">左键</text>
+                <text x="208" y="102" class="m-label">右键</text>
+                <text x="160" y="96" class="m-label-sm">中</text>
+                <text x="26" y="176" class="m-label-sm">前进</text>
+                <text x="26" y="232" class="m-label-sm">后退</text>
+                <text x="26" y="282" class="m-label-sm">狙击</text>
+              </svg>
+            </div>
+            <h3 class="mt-16">已烧录板载槽位</h3>
+            <div id="onboard-slots-list" class="slots-grid"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>DPI 与传感器性能</h3>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-flash-perf">写入性能到板载</button>
+            </div>
+            <div class="perf-stack">
+              <div class="field">
+                <label for="perf-dpi">X 轴 DPI：<strong id="perf-dpi-val" class="mono">1600</strong></label>
+                <input type="range" id="perf-dpi" min="50" max="30000" step="50" value="1600">
+              </div>
+              <div class="field">
+                <label for="perf-dpi-y">Y 轴 DPI：<strong id="perf-dpi-y-val" class="mono">1600</strong></label>
+                <input type="range" id="perf-dpi-y" min="50" max="30000" step="50" value="1600">
+              </div>
+              <div class="field">
+                <label for="perf-polling">回报率 (Polling Rate)</label>
+                <select id="perf-polling">
+                  <option value="125">125 Hz</option>
+                  <option value="250">250 Hz</option>
+                  <option value="500">500 Hz</option>
+                  <option value="1000" selected>1000 Hz（推荐）</option>
+                  <option value="2000">2000 Hz</option>
+                  <option value="4000">4000 Hz</option>
+                  <option value="8000">8000 Hz（双 8K）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="perf-lod">LOD 静默高度</label>
+                <select id="perf-lod">
+                  <option value="1" selected>1.0 mm</option>
+                  <option value="2">2.0 mm</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="perf-debounce">防抖延迟：<strong id="perf-debounce-val" class="mono">2 ms</strong></label>
+                <input type="range" id="perf-debounce" min="0" max="30" step="1" value="2">
+              </div>
+              <label class="checkbox-label">
+                <input type="checkbox" id="perf-motion-sync" checked>
+                <span>开启 Motion Sync（移动同步）</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="perf-ripple">
+                <span>开启波纹修正</span>
+              </label>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- VIEW 4: DIAGNOSTICS & 12 BRANDS (硬件诊断与方案库)            -->
+      <!-- ============================================================ -->
+      <section id="tab-diag" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>WebHID 硬件诊断与 12 品牌协议库</h2>
+            <p class="step-sub">测试完鼠标后，可在此抓取原始 EEPROM、一键恢复默认按键或复制完整兼容诊断报告分享给他人。</p>
+          </div>
+          <div class="inline-btns">
+            <label class="inline-label">底层协议
+              <select id="protocol-select" class="pill-select compact"></select>
+            </label>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-query-status">发送握手测试包</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-read-real-eeprom">读取 CompX/ATK 实机内存</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-restore-buttons">恢复默认鼠标按键</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-copy-diag-2">复制兼容诊断报告</button>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <h3>实时 HID 描述符与收发日志 (TX / RX)</h3>
+            <pre id="descriptor-box" class="hexdump mono">尚未连接实机设备（当前为模拟体验模式）。</pre>
+            <h3 class="mt-16">通道收发记录</h3>
+            <div id="tx-log-list" class="packet-list mono"></div>
+          </article>
+
+          <article class="card">
+            <h3>待发送 HEX 报文 (<span id="packet-count-label">0</span> 帧)</h3>
+            <div id="packet-list" class="packet-list mono"></div>
+            <h3 class="mt-16">板载 EEPROM 十六进制镜像</h3>
+            <pre id="eeprom-hexdump" class="hexdump mono"></pre>
+          </article>
+        </div>
+
+        <article class="card mt-20">
+          <div class="card-head">
+            <h3>12 大主流鼠标品牌方案商与协议对照</h3>
+            <input type="search" id="vendor-search" class="search-pill" placeholder="搜索品牌、方案商、主控或 VID（如 ATK、雷柏、容圆、0x373B）">
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>品牌</th>
+                  <th>官方驱动</th>
+                  <th>上游方案商</th>
+                  <th>主控 MCU</th>
+                  <th>VID & 协议</th>
+                  <th>板载能力</th>
+                  <th>切换</th>
+                </tr>
+              </thead>
+              <tbody id="vendor-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Native Modal Dialog for Safe Onboard Flash Preflight (modern-web-guidance compliant) -->
+  <dialog id="flash-dialog" closedby="any" aria-labelledby="flash-dialog-title">
+    <h1 id="flash-dialog-title">确认写入鼠标板载内存</h1>
+    <div id="flash-preflight-body" class="dialog-body"></div>
+    <label class="checkbox-label mt-12">
+      <input type="checkbox" id="flash-strip-xy">
+      <span>兼容降级：去掉左右/上下移动，仅写入键盘和鼠标按键（公版固件仅测按键宏时勾选）</span>
+    </label>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-soft" autofocus>先不写了</button>
+      <button type="submit" value="confirm" class="btn btn-primary" id="btn-confirm-flash">确认写入鼠标</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="./src/web/app.js"></script>
+</body>
+</html>

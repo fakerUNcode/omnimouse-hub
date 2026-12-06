@@ -1,0 +1,14 @@
+{
+  "name": "omnimouse-hub",
+  "version": "1.0.0",
+  "description": "Universal WebHID & Onboard Macro Mouse Driver supporting Rapoo, CompX/Rongyuan (ATK/VGN/Scyrox/Oyrein/Darmoshark), MCHOSE/Realtek, Keychron/VIA, and Generic Vendor HID mice.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/driver.test.mjs",
+    "cli": "node cli/omnimouse.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

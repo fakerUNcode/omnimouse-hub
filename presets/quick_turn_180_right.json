@@ -1,0 +1,21 @@
+{
+  "schema": "omnimouse.macro.v1",
+  "version": "1.0",
+  "name": "快速右转 180°（超大位移自动分片演示）",
+  "description": "演示超过 127 像素的大幅度向右移动（dx=+420）如何自动分片为合规 int8 HID 硬件报文，并附带转身开镜动作。",
+  "slot": 2,
+  "triggerButton": "sniper",
+  "loopMode": "once",
+  "repeatCount": 1,
+  "delayMode": "recorded",
+  "fixedDelayMs": 10,
+  "jitterRangeMs": [0, 0],
+  "autoReleaseKeys": true,
+  "actions": [
+    { "type": "mouse_move", "dx": 420, "dy": -6, "steps": 4, "intervalMs": 6 },
+    { "type": "delay", "ms": 12 },
+    { "type": "mouse_click", "button": "right", "durationMs": 30 },
+    { "type": "delay", "ms": 15 },
+    { "type": "mouse_click", "button": "left", "durationMs": 25 }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "omnimouse.macro.v1",
+  "version": "1.0",
+  "name": "办公自动化：复制切屏粘贴（开关循环模式）",
+  "description": "演示组合快捷键、滚轮翻页与鼠标微移的开关模式（按一次启动，再按一次停止）。",
+  "slot": 3,
+  "triggerButton": "dpi_plus",
+  "loopMode": "toggle",
+  "repeatCount": 1,
+  "delayMode": "recorded",
+  "fixedDelayMs": 20,
+  "jitterRangeMs": [0, 0],
+  "autoReleaseKeys": true,
+  "actions": [
+    { "type": "key_down", "key": "LCtrl" },
+    { "type": "key_tap", "key": "C", "durationMs": 20 },
+    { "type": "key_up", "key": "LCtrl" },
+    { "type": "delay", "ms": 40 },
+    { "type": "mouse_move", "dx": 120, "dy": 0, "steps": 2, "intervalMs": 10 },
+    { "type": "mouse_click", "button": "left", "durationMs": 20 },
+    { "type": "delay", "ms": 30 },
+    { "type": "key_down", "key": "LCtrl" },
+    { "type": "key_tap", "key": "V", "durationMs": 20 },
+    { "type": "key_up", "key": "LCtrl" },
+    { "type": "wheel", "deltaY": -3, "deltaX": 0 },
+    { "type": "delay", "ms": 60 },
+    { "type": "mouse_move", "dx": -120, "dy": 0, "steps": 2, "intervalMs": 10 }
+  ]
+}

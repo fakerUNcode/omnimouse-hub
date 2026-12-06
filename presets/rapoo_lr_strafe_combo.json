@@ -1,0 +1,26 @@
+{
+  "schema": "omnimouse.macro.v1",
+  "version": "1.0",
+  "name": "左右拉枪急停连招（雷柏标准）",
+  "description": "按住后退侧键期间循环执行：向左平移+A键走位+点射 -> 向右平移+D键反拉+点射，松开立即停止并自动释放按键。",
+  "slot": 0,
+  "triggerButton": "back",
+  "loopMode": "hold_loop",
+  "repeatCount": 1,
+  "delayMode": "recorded",
+  "fixedDelayMs": 15,
+  "jitterRangeMs": [0, 4],
+  "autoReleaseKeys": true,
+  "actions": [
+    { "type": "key_down", "key": "A" },
+    { "type": "mouse_move", "dx": -64, "dy": 4, "steps": 4, "intervalMs": 10 },
+    { "type": "mouse_click", "button": "left", "durationMs": 22 },
+    { "type": "delay", "ms": 25 },
+    { "type": "key_up", "key": "A" },
+    { "type": "key_down", "key": "D" },
+    { "type": "mouse_move", "dx": 64, "dy": 4, "steps": 4, "intervalMs": 10 },
+    { "type": "mouse_click", "button": "left", "durationMs": 22 },
+    { "type": "delay", "ms": 25 },
+    { "type": "key_up", "key": "D" }
+  ]
+}

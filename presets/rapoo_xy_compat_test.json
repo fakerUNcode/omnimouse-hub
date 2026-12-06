@@ -1,0 +1,20 @@
+{
+  "schema": "omnimouse.macro.v1",
+  "version": "1.0",
+  "name": "雷柏 XY 位移兼容实测（±12px 左右微抖）",
+  "description": "公网兼容测试专用：默认绑定后退侧键（不改动左键，安全可恢复），按住侧键时循环执行向右 +12px / 向左 -12px 相对位移；若光标在关闭网页后仍会左右抖动，说明你的鼠标硬件原生支持板载 XY 位移指令。",
+  "slot": 0,
+  "triggerButton": "back",
+  "loopMode": "hold_loop",
+  "repeatCount": 1,
+  "delayMode": "recorded",
+  "fixedDelayMs": 15,
+  "jitterRangeMs": [0, 0],
+  "autoReleaseKeys": true,
+  "actions": [
+    { "type": "mouse_move", "dx": 12, "dy": 0, "steps": 1, "intervalMs": 0 },
+    { "type": "delay", "ms": 25 },
+    { "type": "mouse_move", "dx": -12, "dy": 0, "steps": 1, "intervalMs": 0 },
+    { "type": "delay", "ms": 25 }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "presets": [
+    {
+      "file": "rapoo_xy_compat_test.json",
+      "schema": "omnimouse.macro.v1",
+      "version": "1.0",
+      "name": "雷柏 XY 位移兼容实测（±12px 左右抖动）",
+      "description": "公网兼容测试专用：默认绑定后退侧键（安全不改左键），按住侧键测试鼠标板载芯片能否自主左右移动光标。",
+      "slot": 0,
+      "triggerButton": "back",
+      "loopMode": "hold_loop",
+      "repeatCount": 1,
+      "delayMode": "recorded",
+      "fixedDelayMs": 15,
+      "jitterRangeMs": [0, 0],
+      "autoReleaseKeys": true,
+      "actions": [
+        { "type": "mouse_move", "dx": 12, "dy": 0, "steps": 1, "intervalMs": 0 },
+        { "type": "delay", "ms": 25 },
+        { "type": "mouse_move", "dx": -12, "dy": 0, "steps": 1, "intervalMs": 0 },
+        { "type": "delay", "ms": 25 }
+      ]
+    },
+    {
+      "file": "rapoo_lr_strafe_combo.json",
+      "schema": "omnimouse.macro.v1",
+      "version": "1.0",
+      "name": "左右拉枪急停连招（雷柏标准）",
+      "description": "按住后退侧键循环执行：向左平移+A键+点射 -> 向右平移+D键+点射。",
+      "slot": 0,
+      "triggerButton": "back",
+      "loopMode": "hold_loop",
+      "repeatCount": 1,
+      "delayMode": "recorded",
+      "fixedDelayMs": 15,
+      "jitterRangeMs": [0, 4],
+      "autoReleaseKeys": true,
+      "actions": [
+        { "type": "key_down", "key": "A" },
+        { "type": "mouse_move", "dx": -64, "dy": 4, "steps": 4, "intervalMs": 10 },
+        { "type": "mouse_click", "button": "left", "durationMs": 22 },
+        { "type": "delay", "ms": 25 },
+        { "type": "key_up", "key": "A" },
+        { "type": "key_down", "key": "D" },
+        { "type": "mouse_move", "dx": 64, "dy": 4, "steps": 4, "intervalMs": 10 },
+        { "type": "mouse_click", "button": "left", "durationMs": 22 },
+        { "type": "delay", "ms": 25 },
+        { "type": "key_up", "key": "D" }
+      ]
+    },
+    {
+      "file": "fps_recoil_xy_control.json",
+      "schema": "omnimouse.macro.v1",
+      "version": "1.0",
+      "name": "FPS 多段 X/Y 弹道修正（雷柏按住循环）",
+      "description": "相对坐标压枪与左右抖动补偿宏，按住侧键持续生效，松开即停。",
+      "slot": 1,
+      "triggerButton": "forward",
+      "loopMode": "hold_loop",
+      "repeatCount": 1,
+      "delayMode": "recorded",
+      "fixedDelayMs": 12,
+      "jitterRangeMs": [0, 3],
+      "autoReleaseKeys": true,
+      "actions": [
+        { "type": "mouse_down", "button": "left" },
+        { "type": "mouse_move", "dx": -3, "dy": 14, "steps": 2, "intervalMs": 18 },
+        { "type": "delay", "ms": 20 },
+        { "type": "mouse_move", "dx": 4, "dy": 18, "steps": 2, "intervalMs": 18 },
+        { "type": "delay", "ms": 20 },
+        { "type": "mouse_move", "dx": -5, "dy": 16, "steps": 2, "intervalMs": 18 },
+        { "type": "delay", "ms": 20 },
+        { "type": "mouse_move", "dx": 3, "dy": 12, "steps": 2, "intervalMs": 18 },
+        { "type": "delay", "ms": 20 },
+        { "type": "mouse_up", "button": "left" }
+      ]
+    },
+    {
+      "file": "quick_turn_180_right.json",
+      "schema": "omnimouse.macro.v1",
+      "version": "1.0",
+      "name": "快速右转 180°（超大位移自动分片）",
+      "description": "演示 dx=+420 自动分片为合规 int8 硬件帧并衔接右键/左键动作。",
+      "slot": 2,
+      "triggerButton": "sniper",
+      "loopMode": "once",
+      "repeatCount": 1,
+      "delayMode": "recorded",
+      "fixedDelayMs": 10,
+      "jitterRangeMs": [0, 0],
+      "autoReleaseKeys": true,
+      "actions": [
+        { "type": "mouse_move", "dx": 420, "dy": -6, "steps": 4, "intervalMs": 6 },
+        { "type": "delay", "ms": 12 },
+        { "type": "mouse_click", "button": "right", "durationMs": 30 },
+        { "type": "delay", "ms": 15 },
+        { "type": "mouse_click", "button": "left", "durationMs": 25 }
+      ]
+    },
+    {
+      "file": "office_multitask_macro.json",
+      "schema": "omnimouse.macro.v1",
+      "version": "1.0",
+      "name": "办公自动化：复制切屏粘贴（开关循环）",
+      "description": "组合快捷键、滚轮与鼠标微移的开关模式。",
+      "slot": 3,
+      "triggerButton": "dpi_plus",
+      "loopMode": "toggle",
+      "repeatCount": 1,
+      "delayMode": "recorded",
+      "fixedDelayMs": 20,
+      "jitterRangeMs": [0, 0],
+      "autoReleaseKeys": true,
+      "actions": [
+        { "type": "key_down", "key": "LCtrl" },
+        { "type": "key_tap", "key": "C", "durationMs": 20 },
+        { "type": "key_up", "key": "LCtrl" },
+        { "type": "delay", "ms": 40 },
+        { "type": "mouse_move", "dx": 120, "dy": 0, "steps": 2, "intervalMs": 10 },
+        { "type": "mouse_click", "button": "left", "durationMs": 20 },
+        { "type": "delay", "ms": 30 },
+        { "type": "key_down", "key": "LCtrl" },
+        { "type": "key_tap", "key": "V", "durationMs": 20 },
+        { "type": "key_up", "key": "LCtrl" },
+        { "type": "wheel", "deltaY": -3, "deltaX": 0 },
+        { "type": "delay", "ms": 60 },
+        { "type": "mouse_move", "dx": -120, "dy": 0, "steps": 2, "intervalMs": 10 }
+      ]
+    }
+  ]
+}

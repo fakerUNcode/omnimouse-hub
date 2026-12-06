@@ -1,0 +1,15 @@
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*id_rsa*
+*id_ed25519*
+*settings.local.json
+node_modules/
+__pycache__/
+*.pyc
+*.baiduyun.*
+.DS_Store
+Thumbs.db
